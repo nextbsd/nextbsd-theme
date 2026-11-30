@@ -46,7 +46,7 @@ NBModeDefaults = {
 | `NBWindowMode` | `stacking`, `tiling` | `stacking` |
 | `NBMenuStyle` | `nextstep` (floating, tear-off), `inwindow`, `macmenubar` | `nextstep` |
 | `NBMinimizeStyle` | `nextstep` (GNUstep miniwindows), `previews` (WindowServer tiles), `dock` (live previews in the Dock) | `dock` |
-| `NBDockStyle` | `nextstep` (a tile behind each icon, no separators), `mac` (separators on a see-through panel), `tiling` (clear, with separators) | `nextstep` |
+| `NBDockStyle` | `nextstep` (the theme's tile behind each icon, no separators), `classic` (Original NeXT: GNUstep's grey common_Tile.tiff behind each icon, as NeXTSTEP's Dock; Workspace chooses it with the Light appearance), `mac` (separators on a see-through panel), `tiling` (Windows' taskbar) | `nextstep` |
 | `NBScrollerStyle` | `nextstep` (left, both arrows at the bottom), `mac` (right, both arrows at the bottom), `split` (right, an arrow at each end) | `nextstep` |
 | `NBAppearance` | `dark`, `light` | `dark` |
 | `NBWindowStyle` | `nextstep` (miniaturize left, close right, faint until hovered), `mac` (traffic lights at the left: close, minimize, zoom), `tiling` (minimize, maximize, close at the right, as on Windows) | `nextstep` |
