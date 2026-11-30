@@ -46,7 +46,7 @@
 #define NBWindowModeKey     @"NBWindowMode"     /* stacking tiling */
 #define NBMenuStyleKey      @"NBMenuStyle"      /* nextstep inwindow macmenubar */
 #define NBMinimizeStyleKey  @"NBMinimizeStyle"  /* nextstep previews dock */
-#define NBDockStyleKey      @"NBDockStyle"      /* nextstep mac tiling */
+#define NBDockStyleKey      @"NBDockStyle"      /* nextstep classic mac tiling */
 #define NBScrollerStyleKey  @"NBScrollerStyle"  /* nextstep mac split */
 #define NBAppearanceKey     @"NBAppearance"     /* dark light */
 #define NBWindowStyleKey    @"NBWindowStyle"    /* nextstep mac tiling */
