@@ -97,6 +97,11 @@ NBInstallMiniwindowIconFit(void)
  * bevels, flat title bars that dim when the window isn't key, and the
  * cyan accent on the default button, checked boxes and focus.
  */
+/* NBReadability.m: readable text where an app sets one colour and the
+   theme the other (nextbsd/nextbsd#820). */
+void NBInstallReadability(void);
+void NBRemoveReadability(void);
+
 static NSColor *
 NBHex(unsigned value)
 {
@@ -1166,6 +1171,7 @@ static NSDictionary *lightInfo = nil;
   fitMiniwindowIcons = (miniWindowSetImage != NULL);
   NBInstallDefaultButtonTitle();
   darkDefaultTitle = (buttonTextColor != NULL);
+  NBInstallReadability();
   [NBScrollerStyleObserver install];
 }
 
@@ -1173,6 +1179,7 @@ static NSDictionary *lightInfo = nil;
 {
   fitMiniwindowIcons = NO;
   darkDefaultTitle = NO;
+  NBRemoveReadability();
   [super deactivate];
 }
 
