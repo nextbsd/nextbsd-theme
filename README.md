@@ -112,7 +112,7 @@ Dock moves and running apps change their menus at once.
 
 ## The Help menu
 
-Every app's Help menu starts with what macOS has there
+Every app's Help menu is the same, and NextBSD's alone
 (`NBHelpMenu.m`):
 
 - **Search** (Command-?), drawn as a search field. Choosing it opens the
@@ -123,11 +123,13 @@ Every app's Help menu starts with what macOS has there
   **Show all results** searches in Help.
 - ***App* Help**, when the app has a book: a `.help` bundle in its
   Resources, named after its executable or by `GSHelpContentsFile`.
+  An app with no book has no such item: its older help of its own (RTF,
+  or a Help command) isn't offered.
 - **NextBSD Help** and **Keyboard Shortcuts**, from NextBSD Help.
 
-Then the app's own items, without those that would open the same book
-(`-showHelp:` items, and one called "*App* Help" when the app has a
-book). An app with no Help menu gets one. Help.app
+The app's own Help menu items go, as do its Help items in other menus
+and a second Help in its main menu. An app with no Help menu gets one.
+Help.app
 (nextbsd/apps-help) shows the books: a running Help through
 Distributed Objects (`org.nextbsd.Help`), otherwise started with
 `-NBHelpBook`, `-NBHelpTopic` and `-NBHelpSearch`. Its README describes
