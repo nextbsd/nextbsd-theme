@@ -4,7 +4,7 @@
  * Copyright (c) 2026, Joseph Maloney
  * SPDX-License-Identifier: BSD-2-Clause
  *
- * The NextBSD theme puts these at the top of each app's Help menu:
+ * The NextBSD theme makes each app's Help menu these, and only these:
  *
  *   Search                 a field: choosing it (or Command-?) opens the
  *                          help search in its place. Typing finds topics
@@ -13,12 +13,14 @@
  *                          menu, as macOS does
  *   <App> Help             the app's own book, when it has one: a .help
  *                          bundle in its Resources (<executable>.help, or
- *                          the one GSHelpContentsFile names)
+ *                          the one GSHelpContentsFile names). An app with
+ *                          no book has no such item: its older help of
+ *                          its own (RTF, a Help command) isn't offered
  *   NextBSD Help           the system's book, which comes with Help.app
  *   Keyboard Shortcuts     its keyboard shortcuts topic
  *
- * and then the app's own items, without those that would show the same
- * book again. Help.app (nextbsd/apps-help) shows the books: a running
+ * The app's own Help menu items go, as do its Help items in other menus
+ * and a second Help in its main menu. Help.app (nextbsd/apps-help) shows the books: a running
  * Help is asked over Distributed Objects (org.nextbsd.Help); otherwise
  * it is started with -NBHelpBook, -NBHelpTopic and -NBHelpSearch.
  *
@@ -115,30 +117,6 @@ NBAppBook(void)
              stringByAppendingPathExtension: @"help"];
   return [mb pathForResource: [name stringByDeletingPathExtension]
                       ofType: @"help"];
-}
-
-/* An app with no book may have help of its own that -showHelp: opens:
-   the file GSHelpContentsFile names, or <executable>.rtfd or .rtf. Its
-   own Help items are then the way to it, and stay. */
-static BOOL
-NBAppHasOwnHelp(void)
-{
-  NSBundle *mb = [NSBundle mainBundle];
-  NSDictionary *info = [mb infoDictionary];
-  NSString *name = [info objectForKey: @"GSHelpContentsFile"];
-  NSString *exe = [info objectForKey: @"NSExecutable"];
-
-  if (NBAppBook() != nil)
-    return NO;
-  if ([name length] > 0 && [[name pathExtension] length] > 0)
-    return [mb pathForResource: [name stringByDeletingPathExtension]
-                        ofType: [name pathExtension]] != nil;
-  if ([name length] == 0)
-    name = exe;
-  if ([name length] == 0)
-    return NO;
-  return [mb pathForResource: name ofType: @"rtfd"] != nil
-    || [mb pathForResource: name ofType: @"rtf"] != nil;
 }
 
 static NSString *
@@ -989,9 +967,28 @@ NBItem(NSString *title, SEL action, NSString *key, id tag)
   return it;
 }
 
-/* An app's own Help item outside its Help menu (TextEdit's Info > Help...,
-   on Command-?) shows the same book as <App> Help, and takes Command-?
-   from Search: it goes, unless it is the way to help of the app's own. */
+/* An item of the app's own for its help: one that shows the help panel
+   or the app's help, one on Command-? (which is Search's), or one
+   called Help. */
+static BOOL
+NBIsOwnHelpItem(NSMenuItem *it)
+{
+  SEL a = [it action];
+  NSString *t = [it title];
+
+  if (a != NULL && (sel_isEqual(a, @selector(showHelp:))
+                    || sel_isEqual(a, @selector(orderFrontHelpPanel:))))
+    return YES;
+  if ([[it keyEquivalent] isEqual: @"?"])
+    return YES;
+  return [t isEqual: @"Help"] || [t isEqual: @"Help..."]
+    || [t isEqual: @"Help\u2026"]
+    || [t isEqual: [NSString stringWithFormat: @"%@ Help", NBAppName()]];
+}
+
+/* An app's own Help items go, wherever they are (Terminal's Terminal
+   Help in its main menu, TextEdit's Info > Help...): the Help menu is
+   NextBSD's alone. */
 static void
 NBRemoveOwnHelpItems(NSMenu *menu, NSMenu *help)
 {
@@ -1005,26 +1002,50 @@ NBRemoveOwnHelpItems(NSMenu *menu, NSMenu *help)
         continue;
       if ([it submenu] != nil)
         NBRemoveOwnHelpItems([it submenu], help);
-      else if (sel_isEqual([it action], @selector(showHelp:)))
+      else if (NBIsOwnHelpItem(it))
         [menu removeItemAtIndex: i];
     }
 }
 
+/* The Help menu is the same in every app: Search, <App> Help, NextBSD
+   Help and Keyboard Shortcuts. What the app put in its own Help menu
+   goes, as do its Help items elsewhere and a second top-level Help.
+   <App> Help is there only for an app with a help book: an app's older
+   help of its own (RTF, or a Help command) isn't offered. */
 + (void) organizeMainMenu: (NSMenu *)menu horizontal: (BOOL)horizontal
 {
-  NSInteger i = NBHelpIndex(menu, horizontal);
-  NSMenu *help;
+  NSInteger first = horizontal
+    ? [menu indexOfItemWithTitle: NBAppName()] + 1 : 0;
+  NSMenu *help = nil;
   NSString *book = NBAppBook();
   NSString *bookTitle = [NSString stringWithFormat: @"%@ Help", NBAppName()];
   NSMenuItem *search;
-  NSInteger at = 0;
-  BOOL ownHelp = NBAppHasOwnHelp();
+  BOOL isHelp = [[[NSProcessInfo processInfo] processName]
+                  isEqual: @"Help"];
+  NSInteger i;
 
-  if ([[[NSProcessInfo processInfo] processName] isEqual: @"Help"])
+  if (isHelp)
     book = nil;
-  if (i >= 0 && [[menu itemAtIndex: i] submenu] != nil)
-    help = [[menu itemAtIndex: i] submenu];
-  else
+  /* The app's Help menu is kept as the place for ours; a plain Help
+     item, or another Help menu, goes. */
+  for (i = first; i < [menu numberOfItems]; i++)
+    {
+      NSMenuItem *it = [menu itemAtIndex: i];
+
+      if ([[it title] isEqual: @"Help"] && [it submenu] != nil)
+        {
+          help = [it submenu];
+          break;
+        }
+    }
+  for (i = [menu numberOfItems] - 1; i >= first; i--)
+    {
+      NSMenuItem *it = [menu itemAtIndex: i];
+
+      if ([[it title] isEqual: @"Help"] && [it submenu] != help)
+        [menu removeItemAtIndex: i];
+    }
+  if (help == nil)
     {
       /* An app without a Help menu gets one: last in a menu bar, before
          Hide and Quit in a NeXT menu. */
@@ -1047,41 +1068,21 @@ NBRemoveOwnHelpItems(NSMenu *menu, NSMenu *help)
       [[menu insertItemWithTitle: @"Help" action: NULL keyEquivalent: @""
                          atIndex: where] setSubmenu: help];
     }
-  /* What was put here before, and the app's own items for the same. */
+  /* Everything in it goes: ours from before, and the app's own. */
   for (i = [help numberOfItems] - 1; i >= 0; i--)
-    {
-      NSMenuItem *it = [help itemAtIndex: i];
-      id tag = [it representedObject];
-
-      if ([tag isEqual: NBHelpItemTag] || [tag isEqual: NBHelpSearchTag]
-          || (!ownHelp && sel_isEqual([it action], @selector(showHelp:)))
-          || (book != nil && [[it title] isEqual: bookTitle]))
-        [help removeItemAtIndex: i];
-    }
-  if (!ownHelp)
-    NBRemoveOwnHelpItems(menu, help);
+    [help removeItemAtIndex: i];
+  NBRemoveOwnHelpItems(menu, help);
   search = NBItem(@"Search", @selector(searchHelp:), @"?", NBHelpSearchTag);
   [search setImage: NBMagnifier()];
-  [help insertItem: search atIndex: at++];
+  [help addItem: search];
   if (book != nil)
-    [help insertItem: NBItem(bookTitle, @selector(appHelp:), @"",
-                             NBHelpItemTag) atIndex: at++];
-  [help insertItem: NBItem(@"NextBSD Help", @selector(nextbsdHelp:), @"",
-                           NBHelpItemTag) atIndex: at++];
-  [help insertItem: NBItem(@"Keyboard Shortcuts",
-                           @selector(keyboardShortcuts:), @"",
-                           NBHelpItemTag) atIndex: at++];
-  /* Help's own "NextBSD Help" is the same thing. */
-  for (i = [help numberOfItems] - 1; i >= at; i--)
-    if ([[[help itemAtIndex: i] title] isEqual: @"NextBSD Help"])
-      [help removeItemAtIndex: i];
-  if ([help numberOfItems] > at)
-    {
-      NSMenuItem *sep = (NSMenuItem *)[NSMenuItem separatorItem];
-
-      [sep setRepresentedObject: NBHelpItemTag];
-      [help insertItem: sep atIndex: at];
-    }
+    [help addItem: NBItem(bookTitle, @selector(appHelp:), @"",
+                          NBHelpItemTag)];
+  [help addItem: NBItem(@"NextBSD Help", @selector(nextbsdHelp:), @"",
+                        NBHelpItemTag)];
+  [help addItem: NBItem(@"Keyboard Shortcuts",
+                        @selector(keyboardShortcuts:), @"",
+                        NBHelpItemTag)];
 }
 
 + (BOOL) drawItemCell: (NSMenuItemCell *)cell

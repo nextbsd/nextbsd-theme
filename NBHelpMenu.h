@@ -11,9 +11,10 @@
 #import <AppKit/AppKit.h>
 
 @interface NBHelpMenu : NSObject
-/* Puts the search field, the app's book, NextBSD Help and Keyboard
-   Shortcuts at the top of the main menu's Help menu (making one if the
-   app has none). Safe to call again: it replaces what it put there. */
+/* Makes the main menu's Help menu the search field, the app's help,
+   NextBSD Help and Keyboard Shortcuts, and nothing else (making the
+   menu if the app has none). The app's own Help items go. Safe to call
+   again. */
 + (void) organizeMainMenu: (NSMenu *)menu horizontal: (BOOL)horizontal;
 /* Draws the search item as a field; NO for any other item. */
 + (BOOL) drawItemCell: (NSMenuItemCell *)cell
