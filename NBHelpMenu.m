@@ -117,6 +117,30 @@ NBAppBook(void)
                       ofType: @"help"];
 }
 
+/* An app with no book may have help of its own that -showHelp: opens:
+   the file GSHelpContentsFile names, or <executable>.rtfd or .rtf. Its
+   own Help items are then the way to it, and stay. */
+static BOOL
+NBAppHasOwnHelp(void)
+{
+  NSBundle *mb = [NSBundle mainBundle];
+  NSDictionary *info = [mb infoDictionary];
+  NSString *name = [info objectForKey: @"GSHelpContentsFile"];
+  NSString *exe = [info objectForKey: @"NSExecutable"];
+
+  if (NBAppBook() != nil)
+    return NO;
+  if ([name length] > 0 && [[name pathExtension] length] > 0)
+    return [mb pathForResource: [name stringByDeletingPathExtension]
+                        ofType: [name pathExtension]] != nil;
+  if ([name length] == 0)
+    name = exe;
+  if ([name length] == 0)
+    return NO;
+  return [mb pathForResource: name ofType: @"rtfd"] != nil
+    || [mb pathForResource: name ofType: @"rtf"] != nil;
+}
+
 static NSString *
 NBAppName(void)
 {
@@ -965,6 +989,27 @@ NBItem(NSString *title, SEL action, NSString *key, id tag)
   return it;
 }
 
+/* An app's own Help item outside its Help menu (TextEdit's Info > Help...,
+   on Command-?) shows the same book as <App> Help, and takes Command-?
+   from Search: it goes, unless it is the way to help of the app's own. */
+static void
+NBRemoveOwnHelpItems(NSMenu *menu, NSMenu *help)
+{
+  NSInteger i;
+
+  for (i = [menu numberOfItems] - 1; i >= 0; i--)
+    {
+      NSMenuItem *it = [menu itemAtIndex: i];
+
+      if ([it submenu] == help)
+        continue;
+      if ([it submenu] != nil)
+        NBRemoveOwnHelpItems([it submenu], help);
+      else if (sel_isEqual([it action], @selector(showHelp:)))
+        [menu removeItemAtIndex: i];
+    }
+}
+
 + (void) organizeMainMenu: (NSMenu *)menu horizontal: (BOOL)horizontal
 {
   NSInteger i = NBHelpIndex(menu, horizontal);
@@ -973,6 +1018,7 @@ NBItem(NSString *title, SEL action, NSString *key, id tag)
   NSString *bookTitle = [NSString stringWithFormat: @"%@ Help", NBAppName()];
   NSMenuItem *search;
   NSInteger at = 0;
+  BOOL ownHelp = NBAppHasOwnHelp();
 
   if ([[[NSProcessInfo processInfo] processName] isEqual: @"Help"])
     book = nil;
@@ -1008,10 +1054,12 @@ NBItem(NSString *title, SEL action, NSString *key, id tag)
       id tag = [it representedObject];
 
       if ([tag isEqual: NBHelpItemTag] || [tag isEqual: NBHelpSearchTag]
-          || sel_isEqual([it action], @selector(showHelp:))
+          || (!ownHelp && sel_isEqual([it action], @selector(showHelp:)))
           || (book != nil && [[it title] isEqual: bookTitle]))
         [help removeItemAtIndex: i];
     }
+  if (!ownHelp)
+    NBRemoveOwnHelpItems(menu, help);
   search = NBItem(@"Search", @selector(searchHelp:), @"?", NBHelpSearchTag);
   [search setImage: NBMagnifier()];
   [help insertItem: search atIndex: at++];
