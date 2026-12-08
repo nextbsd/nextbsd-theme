@@ -260,7 +260,8 @@ NBHelpBooks(void)
   NSMutableArray *bundles = [NSMutableArray array];
   NSFileManager *fm = [NSFileManager defaultManager];
   NSMutableArray *dirs = [NSMutableArray arrayWithObjects:
-    @"/System/Library/CoreServices", @"/System/Applications", nil];
+    @"/System/Library/CoreServices", @"/System/Applications",
+    @"/System/Applications/Preferences", nil];
   NSString *help = [[NSWorkspace sharedWorkspace]
                      fullPathForApplication: @"Help"];
   NSEnumerator *e;
