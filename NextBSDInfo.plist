@@ -30,7 +30,7 @@
     NSUserFont = "Inter-Regular";
     NSFixedPitchFont = "JetBrainsMono-Regular";
     NSUserFixedPitchFont = "JetBrainsMono-Regular";
-    GSScrollerDefaultWidth = 14;
+    GSScrollerDefaultWidth = 11;
     GSScrollerArrowsSameEnd = YES;
     /* Menu shortcuts in the Mac's symbols rather than GNUstep's # ^ + /. */
     GSCommandKeyString = "\U2318";

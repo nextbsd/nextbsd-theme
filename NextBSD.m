@@ -3,6 +3,7 @@
 #import <GNUstepGUI/GSTheme.h>
 #import <objc/runtime.h>
 #import "NBHelpMenu.h"
+#import "AppearanceMetrics.h"
 #include <math.h>
 #include <string.h>
 #include <sys/socket.h>
@@ -68,6 +69,52 @@ NBMiniWindowViewSetImage(id view, SEL cmd, NSImage *image)
   if (fitMiniwindowIcons && image != nil)
     image = NBFittedMiniwindowImage(view, image);
   miniWindowSetImage(view, cmd, image);
+}
+
+/*
+ * Push buttons at least 100 wide (AppearanceMetrics.h), wherever a
+ * button is sized to fit its title: a wrapper around NSButtonCell's
+ * -cellSize, installed once and only in effect while this theme is
+ * active. A button given a frame keeps the frame.
+ */
+typedef NSSize (*NBCellSizeIMP)(id, SEL);
+
+static NBCellSizeIMP buttonCellSize = NULL;
+static BOOL widePushButtons = NO;
+
+static NSSize
+NBButtonCellSize(id cell, SEL cmd)
+{
+  NSSize size = buttonCellSize(cell, cmd);
+
+  if (widePushButtons && size.width < METRICS_BUTTON_MIN_WIDTH
+      && [cell isBordered] && [cell imagePosition] == NSNoImage
+      && [cell controlSize] == NSRegularControlSize
+      && [[cell title] length] > 0
+      && ![cell isKindOfClass: [NSPopUpButtonCell class]])
+    {
+      NSBezelStyle style = [cell bezelStyle];
+
+      if (style == 0 || style == NSRoundedBezelStyle
+          || style == NSPushButtonBezelStyle)
+        size.width = METRICS_BUTTON_MIN_WIDTH;
+    }
+  return size;
+}
+
+static void
+NBInstallButtonMinWidth(void)
+{
+  Method m;
+
+  if (buttonCellSize != NULL)
+    return;
+  m = class_getInstanceMethod([NSButtonCell class], @selector(cellSize));
+  if (m == NULL || class_getInstanceMethod([NSActionCell class],
+                                           @selector(cellSize)) == m)
+    return;
+  buttonCellSize = (NBCellSizeIMP)
+    method_setImplementation(m, (IMP)NBButtonCellSize);
 }
 
 static void
@@ -189,7 +236,7 @@ NBReadSettings(NSDictionary *info)
   NBApplyPalette();
 }
 static const CGFloat NBRadius = 5.0;
-static const CGFloat NBTitleHeight = 26.0;
+static const CGFloat NBTitleHeight = METRICS_TITLEBAR_HEIGHT;
 
 /* A rounded rectangle on the pixel grid, filled and outlined. */
 static void
@@ -1166,6 +1213,8 @@ static NSDictionary *lightInfo = nil;
   fitMiniwindowIcons = (miniWindowSetImage != NULL);
   NBInstallDefaultButtonTitle();
   darkDefaultTitle = (buttonTextColor != NULL);
+  NBInstallButtonMinWidth();
+  widePushButtons = (buttonCellSize != NULL);
   [NBScrollerStyleObserver install];
 }
 
@@ -1173,6 +1222,7 @@ static NSDictionary *lightInfo = nil;
 {
   fitMiniwindowIcons = NO;
   darkDefaultTitle = NO;
+  widePushButtons = NO;
   [super deactivate];
 }
 
@@ -1334,8 +1384,23 @@ static NSDictionary *lightInfo = nil;
   if (style == NSRoundedBezelStyle || style == 0)
     {
       /* GNUstep's rounded push buttons leave room for a NeXT bevel
-         around the face; use a little of it. */
-      frame = NSInsetRect(frame, 1, 2);
+         around the face; use a little of it. A push button is one height
+         whatever its frame (AppearanceMetrics.h): 20 in a frame of 19 to
+         24, a small one 17 in a frame of 14 to 18, in the frame's middle. */
+      CGFloat h = NSHeight(frame), face = h - 4;
+
+      if (h >= 19 && h <= 24)
+        face = METRICS_BUTTON_HEIGHT;
+      else if (h >= 14 && h <= 18)
+        face = MIN(h, METRICS_BUTTON_SMALL_HEIGHT);
+      if (face > 0 && face <= h)
+        {
+          frame.origin.y += floor((h - face) / 2);
+          frame.size.height = face;
+          frame = NSInsetRect(frame, 1, 0);
+        }
+      else
+        frame = NSInsetRect(frame, 1, 2);
     }
   if (NBIsDefaultButton(cell) && [cell isKindOfClass: [NSButtonCell class]]
       && ![cell isKindOfClass: [NSPopUpButtonCell class]])
@@ -1414,7 +1479,7 @@ static NSDictionary *lightInfo = nil;
   if ([[NSUserDefaults standardUserDefaults]
         objectForKey: @"GSScrollerDefaultWidth"] != nil)
     return [super defaultScrollerWidth];
-  return 14.0;
+  return METRICS_SCROLLBAR_WIDTH;
 }
 
 /*
@@ -1826,14 +1891,17 @@ NBRingForControl(NSView *view)
   return drawingRect;
 }
 
-/* Room for the segmented tabs: a control's height, not the old tab
-   images'. */
+/* Room for the segmented tabs: the tab height every layout counts on
+   (AppearanceMetrics.h), not the old tab images'. The segments are a
+   control's height, in the middle of it. */
+static const CGFloat NBTabSegmentHeight = 22.0;
+
 - (CGFloat) tabHeightForType: (NSTabViewType)type
 {
   CGFloat h = [super tabHeightForType: type];
 
-  if (type == NSTopTabsBezelBorder && h < 22)
-    return 22;
+  if (type == NSTopTabsBezelBorder && h < METRICS_TAB_HEIGHT)
+    return METRICS_TAB_HEIGHT;
   return h;
 }
 
@@ -1877,7 +1945,8 @@ NBRingForControl(NSView *view)
        margin either side. */
     const CGFloat pad = 14;
     NSRect *segs = malloc(sizeof(NSRect) * (n > 0 ? n : 1));
-    CGFloat total = 0, h = tabHeight - 2;
+    CGFloat total = 0, h = NBTabSegmentHeight;
+    CGFloat rise = floor((tabHeight - h) / 2);
     NSInteger chosen = -1;
     NSRect track;
 
@@ -1897,12 +1966,12 @@ NBRingForControl(NSView *view)
       x = NSMinX(bounds) + 4;
     for (i = 0; i < n; i++)
       {
-        segs[i].origin = NSMakePoint(x, y + 1);
+        segs[i].origin = NSMakePoint(x, y + rise);
         x += NSWidth(segs[i]);
       }
     if (n > 0)
       {
-        track = NSMakeRect(NSMinX(segs[0]), y + 1, total, h);
+        track = NSMakeRect(NSMinX(segs[0]), y + rise, total, h);
         NBLitRect(track, NBRadius + 2, NBHex(NBLitPressedTop),
                   NBHex(NBLitPressedBottom), NBHex(NBLitRim), 0, 0, view);
         for (i = 0; i + 1 < n; i++)
