@@ -1162,7 +1162,8 @@ static NSDictionary *lightInfo = nil;
 
 /* Light: the images that differ, through GSThemeImages, which NSImage
    asks before the theme's own images: the empty checkbox and radio, and
-   the NeXT window buttons and the menus' submenu arrows (light_*.png). */
+   the NeXT window buttons, the menus' submenu arrows and the toolbar's
+   clipped items mark (light_*.png). */
 - (NSDictionary *) infoDictionary
 {
   NSDictionary *info = [super infoDictionary];
@@ -1188,6 +1189,9 @@ static NSDictionary *lightInfo = nil;
       [images setObject: @"light_Close" forKey: @"common_Close"];
       [images setObject: @"light_Miniaturize" forKey: @"common_Miniaturize"];
       [images setObject: @"light_CloseBroken" forKey: @"common_CloseBroken"];
+      /* The toolbar's clipped items mark (>>), light on Dark, dark here. */
+      [images setObject: @"light_ToolbarClippedItemsMark"
+                 forKey: @"common_ToolbarClippedItemsMark"];
       e = [[NSArray arrayWithObjects: @"NSMenuArrow", @"GSMenuArrow",
                                       @"common_3DArrowRight", nil] objectEnumerator];
       while ((n = [e nextObject]) != nil)
