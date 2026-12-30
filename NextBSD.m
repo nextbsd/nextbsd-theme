@@ -1,4 +1,5 @@
 #import <AppKit/AppKit.h>
+#import "NBLocalize.h"
 #import <AppKit/PSOperators.h>
 #import <GNUstepGUI/GSTheme.h>
 #import <objc/runtime.h>
@@ -986,12 +987,12 @@ static NSString *const NBSystemMenuTag = @"org.nextbsd.SystemMenu";
   NSString *name = [NSFullUserName() length] ? NSFullUserName()
                                              : NSUserName();
 
-  [[menu addItemWithTitle: [NSString stringWithFormat: @"Log Out %@…", name]
+  [[menu addItemWithTitle: [NSString stringWithFormat: NBThemeString(@"Log Out %@…"), name]
                    action: @selector(logOut:)
             keyEquivalent: @""] setTarget: [self shared]];
-  [[menu addItemWithTitle: @"Restart…" action: @selector(restart:)
+  [[menu addItemWithTitle: NBThemeString(@"Restart…") action: @selector(restart:)
             keyEquivalent: @""] setTarget: [self shared]];
-  [[menu addItemWithTitle: @"Shut Down…" action: @selector(shutDown:)
+  [[menu addItemWithTitle: NBThemeString(@"Shut Down…") action: @selector(shutDown:)
             keyEquivalent: @""] setTarget: [self shared]];
   /* The cube, as the Apple menu shows the apple. */
   if (cube != nil)
@@ -1054,32 +1055,32 @@ NBAskLoginWindow(const char *what)
 - (void) ask: (const char *)what title: (NSString *)title
       button: (NSString *)button
 {
-  if (NSRunAlertPanel(title, @"Your apps will quit, and any unsaved changes "
-                      @"will be lost.", button, @"Cancel", nil)
+  if (NSRunAlertPanel(title, NBThemeString(@"Your apps will quit, and any unsaved changes "
+                      @"will be lost."), button, NBThemeString(@"Cancel"), nil)
       != NSAlertDefaultReturn)
     return;
   if (!NBAskLoginWindow(what))
-    NSRunAlertPanel(title, @"The login window didn’t answer, so nothing was "
-                    @"done.", @"OK", nil, nil);
+    NSRunAlertPanel(title, NBThemeString(@"The login window didn’t answer, so nothing was "
+                    @"done."), @"OK", nil, nil);
 }
 
 - (void) logOut: (id)sender
 {
   [self ask: "logout"
-      title: [NSString stringWithFormat: @"Log out %@?",
+      title: [NSString stringWithFormat: NBThemeString(@"Log out %@?"),
                        [NSFullUserName() length] ? NSFullUserName()
                                                  : NSUserName()]
-     button: @"Log Out"];
+     button: NBThemeString(@"Log Out")];
 }
 
 - (void) restart: (id)sender
 {
-  [self ask: "restart" title: @"Restart now?" button: @"Restart"];
+  [self ask: "restart" title: NBThemeString(@"Restart now?") button: NBThemeString(@"Restart")];
 }
 
 - (void) shutDown: (id)sender
 {
-  [self ask: "shutdown" title: @"Shut down now?" button: @"Shut Down"];
+  [self ask: "shutdown" title: NBThemeString(@"Shut down now?") button: NBThemeString(@"Shut Down")];
 }
 
 @end
